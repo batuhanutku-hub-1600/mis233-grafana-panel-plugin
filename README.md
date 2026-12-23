@@ -29,3 +29,6 @@ npx tsc --noEmit
 - `dashboard.json`: Exported Grafana dashboard (`batuhan_panel`)
 - `provisioning/`: Local Grafana provisioning files
 - `tests/panel.spec.ts`: Panel test specification
+
+## Screenshot
+![Grafana Panel](screenshots/grafana-panel.png)
