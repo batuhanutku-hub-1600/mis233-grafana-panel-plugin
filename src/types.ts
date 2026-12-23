@@ -9,4 +9,6 @@ export interface SimpleOptions {
   threshold: number;
   aggregation: AggregationMode;
   showTrend: boolean;
+  enableWebSocket: boolean;
+  wsUrl: string;
 }

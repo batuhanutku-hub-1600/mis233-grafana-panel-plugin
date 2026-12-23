@@ -61,5 +61,18 @@ export const plugin = new PanelPlugin<SimpleOptions>(SimplePanel).setPanelOption
       description: 'Compare latest value against previous sample',
       defaultValue: true,
       showIf: (config) => config.showSummaryStats,
+    })
+    .addBooleanSwitch({
+      path: 'enableWebSocket',
+      name: 'Enable WebSocket stream',
+      description: 'Subscribe to numeric live samples over WebSocket with datasource fallback',
+      defaultValue: false,
+    })
+    .addTextInput({
+      path: 'wsUrl',
+      name: 'WebSocket URL',
+      description: 'Example: wss://echo.websocket.org or local ws://localhost:8080',
+      defaultValue: '',
+      showIf: (config) => config.enableWebSocket,
     });
 });

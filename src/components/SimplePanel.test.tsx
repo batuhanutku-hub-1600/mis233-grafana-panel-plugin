@@ -26,6 +26,8 @@ const baseOptions: SimpleOptions = {
   threshold: 80,
   aggregation: 'last',
   showTrend: true,
+  enableWebSocket: false,
+  wsUrl: '',
 };
 
 const renderPanel = (overrides: Partial<PanelProps<SimpleOptions>> = {}) => {
@@ -91,5 +93,20 @@ describe('SimplePanel', () => {
     expect(screen.getByText('Avg: 55')).toBeInTheDocument();
     expect(screen.getByText('Min: 20')).toBeInTheDocument();
     expect(screen.getByText('Max: 95')).toBeInTheDocument();
+    expect(screen.getByText('Source: Datasource')).toBeInTheDocument();
+  });
+
+  it('shows WebSocket status when enabled with an invalid URL and falls back to datasource', () => {
+    const frame = toDataFrame({
+      fields: [{ name: 'value', type: FieldType.number, values: [10, 20] }],
+    });
+
+    renderPanel({
+      options: { ...baseOptions, enableWebSocket: true, wsUrl: 'http://invalid' },
+      data: { ...emptyData, series: [frame] },
+    });
+
+    expect(screen.getByText('WebSocket status: disabled')).toBeInTheDocument();
+    expect(screen.getByText('Source: Datasource')).toBeInTheDocument();
   });
 });
