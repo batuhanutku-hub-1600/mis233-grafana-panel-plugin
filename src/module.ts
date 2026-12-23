@@ -74,5 +74,11 @@ export const plugin = new PanelPlugin<SimpleOptions>(SimplePanel).setPanelOption
       description: 'Example: wss://echo.websocket.org or local ws://localhost:8080',
       defaultValue: '',
       showIf: (config) => config.enableWebSocket,
+    })
+    .addBooleanSwitch({
+      path: 'enableAiInsight',
+      name: 'Enable AI anomaly insight',
+      description: 'Compute statistical z-score anomaly risk and commentary from telemetry',
+      defaultValue: true,
     });
 });

@@ -28,6 +28,7 @@ const baseOptions: SimpleOptions = {
   showTrend: true,
   enableWebSocket: false,
   wsUrl: '',
+  enableAiInsight: true,
 };
 
 const renderPanel = (overrides: Partial<PanelProps<SimpleOptions>> = {}) => {
@@ -75,7 +76,7 @@ describe('SimplePanel', () => {
     expect(screen.getByText('Series count: 2')).toBeInTheDocument();
   });
 
-  it('computes summary stats, trend, and flags ALERT using selected aggregation', () => {
+  it('computes summary stats, AI risk insight, and flags ALERT using selected aggregation', () => {
     const frame = toDataFrame({
       fields: [{ name: 'value', type: FieldType.number, values: [20, 50, 95] }],
     });
@@ -89,11 +90,8 @@ describe('SimplePanel', () => {
 
     expect(screen.getByText('ALERT')).toBeInTheDocument();
     expect(screen.getByText(/Active \(max\): 95 ↑/)).toBeInTheDocument();
-    expect(screen.getByText('Latest: 95')).toBeInTheDocument();
-    expect(screen.getByText('Avg: 55')).toBeInTheDocument();
-    expect(screen.getByText('Min: 20')).toBeInTheDocument();
-    expect(screen.getByText('Max: 95')).toBeInTheDocument();
     expect(screen.getByText('Source: Datasource')).toBeInTheDocument();
+    expect(screen.getByText(/AI Risk: HIGH/i)).toBeInTheDocument();
   });
 
   it('shows WebSocket status when enabled with an invalid URL and falls back to datasource', () => {

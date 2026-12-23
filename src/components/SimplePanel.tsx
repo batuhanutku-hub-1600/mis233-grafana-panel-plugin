@@ -2,17 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { FieldType, PanelProps } from '@grafana/data';
 import { css, cx } from '@emotion/css';
 import { useStyles2, useTheme2 } from '@grafana/ui';
-import { AggregationMode, SimpleOptions } from '../types';
+import { SimpleOptions } from '../types';
+import {
+  buildTelemetrySummary,
+  generateAiInsight,
+  selectAggregatedValue,
+} from '../aiSummary';
 
 interface Props extends PanelProps<SimpleOptions> {}
-
-interface SummaryMetrics {
-  latest: number;
-  avg: number;
-  min: number;
-  max: number;
-  trend: '↑' | '↓' | '→';
-}
 
 type WsStatus = 'disabled' | 'connecting' | 'connected' | 'disconnected' | 'error';
 
@@ -55,6 +52,12 @@ const getStyles = () => ({
     font-size: 12px;
     opacity: 0.8;
   `,
+  aiBox: css`
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 4px;
+    border: 1px solid rgba(128, 128, 128, 0.35);
+  `,
 });
 
 const getCounterFontSize = (size: SimpleOptions['seriesCountSize']) => {
@@ -68,48 +71,23 @@ const getCounterFontSize = (size: SimpleOptions['seriesCountSize']) => {
   }
 };
 
-const buildSummaryFromValues = (values: number[]): SummaryMetrics | null => {
-  const valid = values.filter((v) => typeof v === 'number' && Number.isFinite(v));
-  if (valid.length === 0) {
-    return null;
-  }
-
-  const latest = valid[valid.length - 1];
-  const prev = valid.length > 1 ? valid[valid.length - 2] : latest;
-  const trend: SummaryMetrics['trend'] = latest > prev ? '↑' : latest < prev ? '↓' : '→';
-  const min = Math.min(...valid);
-  const max = Math.max(...valid);
-  const sum = valid.reduce((acc, v) => acc + v, 0);
-  const avg = Number((sum / valid.length).toFixed(2));
-
-  return { latest, avg, min, max, trend };
-};
-
-const computeSummaryMetrics = (data: PanelProps<SimpleOptions>['data']): SummaryMetrics | null => {
+const extractNumericValues = (data: PanelProps<SimpleOptions>['data']): number[] => {
   const values: number[] = [];
 
   for (const frame of data.series) {
     for (const field of frame.fields) {
       if (field.type === FieldType.number) {
         for (let i = 0; i < field.values.length; i++) {
-          values.push(field.values[i]);
+          const val = field.values[i];
+          if (typeof val === 'number' && Number.isFinite(val)) {
+            values.push(val);
+          }
         }
       }
     }
   }
 
-  return buildSummaryFromValues(values);
-};
-
-const selectAggregatedValue = (summary: SummaryMetrics, mode: AggregationMode): number => {
-  switch (mode) {
-    case 'mean':
-      return summary.avg;
-    case 'max':
-      return summary.max;
-    default:
-      return summary.latest;
-  }
+  return values;
 };
 
 const parseNumericMessage = (raw: unknown): number | null => {
@@ -218,14 +196,20 @@ export const SimplePanel: React.FC<Props> = ({ options, data, width, height }) =
     wsConfigured && wsState.url === trimmedWsUrl ? wsState.samples : [];
 
   const counterSize = getCounterFontSize(options.seriesCountSize);
-  const wsSummary = options.enableWebSocket ? buildSummaryFromValues(activeWsSamples) : null;
-  const dsSummary = options.showSummaryStats ? computeSummaryMetrics(data) : null;
+  const dsValues = extractNumericValues(data);
+  const wsSummary = options.enableWebSocket ? buildTelemetrySummary(activeWsSamples) : null;
+  const dsSummary = options.showSummaryStats ? buildTelemetrySummary(dsValues) : null;
+  const activeValues = wsSummary ? activeWsSamples : dsValues;
   const summary = wsSummary ?? dsSummary;
   const sourceLabel = wsSummary ? 'WebSocket' : 'Datasource';
   const activeValue = summary ? selectAggregatedValue(summary, options.aggregation) : null;
   const isAlert = activeValue !== null && activeValue > options.threshold;
   const badgeColor = isAlert ? theme.colors.error.text : theme.colors.success.text;
   const badgeBg = isAlert ? theme.colors.error.transparent : theme.colors.success.transparent;
+  const aiInsight =
+    options.enableAiInsight && summary && activeValue !== null
+      ? generateAiInsight(activeValues, summary, options.threshold, activeValue)
+      : null;
 
   return (
     <div
@@ -265,6 +249,12 @@ export const SimplePanel: React.FC<Props> = ({ options, data, width, height }) =
           <span>Min: {summary.min}</span>
           <span>Max: {summary.max}</span>
           <span className={styles.wsMeta}>Source: {sourceLabel}</span>
+        </div>
+      ) : null}
+      {aiInsight ? (
+        <div className={styles.aiBox}>
+          <strong>AI Risk: {aiInsight.riskLevel}</strong> (score {aiInsight.anomalyScore}/100) —{' '}
+          {aiInsight.summary}
         </div>
       ) : null}
       {options.enableWebSocket ? (

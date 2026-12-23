@@ -11,4 +11,5 @@ export interface SimpleOptions {
   showTrend: boolean;
   enableWebSocket: boolean;
   wsUrl: string;
+  enableAiInsight: boolean;
 }
