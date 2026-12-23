@@ -24,6 +24,8 @@ const baseOptions: SimpleOptions = {
   seriesCountSize: 'sm',
   showSummaryStats: true,
   threshold: 80,
+  aggregation: 'last',
+  showTrend: true,
 };
 
 const renderPanel = (overrides: Partial<PanelProps<SimpleOptions>> = {}) => {
@@ -62,25 +64,29 @@ describe('SimplePanel', () => {
   it('renders series counter when enabled', () => {
     renderPanel({
       options: { ...baseOptions, showSeriesCount: true, seriesCountSize: 'lg' },
-      data: { ...emptyData, series: [toDataFrame({ fields: [] }), toDataFrame({ fields: [] })] },
+      data: {
+        ...emptyData,
+        series: [toDataFrame({ fields: [] }), toDataFrame({ fields: [] })],
+      },
     });
 
     expect(screen.getByText('Series count: 2')).toBeInTheDocument();
   });
 
-  it('computes summary stats and flags ALERT when latest exceeds threshold', () => {
+  it('computes summary stats, trend, and flags ALERT using selected aggregation', () => {
     const frame = toDataFrame({
       fields: [{ name: 'value', type: FieldType.number, values: [20, 50, 95] }],
     });
 
     renderPanel({
-      options: { ...baseOptions, threshold: 80 },
+      options: { ...baseOptions, threshold: 80, aggregation: 'max', showTrend: true },
       data: { ...emptyData, series: [frame] },
       width: 500,
       height: 240,
     });
 
     expect(screen.getByText('ALERT')).toBeInTheDocument();
+    expect(screen.getByText(/Active \(max\): 95 ↑/)).toBeInTheDocument();
     expect(screen.getByText('Latest: 95')).toBeInTheDocument();
     expect(screen.getByText('Avg: 55')).toBeInTheDocument();
     expect(screen.getByText('Min: 20')).toBeInTheDocument();

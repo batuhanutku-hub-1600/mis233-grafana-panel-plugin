@@ -37,8 +37,29 @@ export const plugin = new PanelPlugin<SimpleOptions>(SimplePanel).setPanelOption
     .addNumberInput({
       path: 'threshold',
       name: 'Alert threshold',
-      description: 'Highlight status when latest numeric value exceeds this threshold',
+      description: 'Highlight status when selected metric exceeds this threshold',
       defaultValue: 80,
+      showIf: (config) => config.showSummaryStats,
+    })
+    .addRadio({
+      path: 'aggregation',
+      name: 'Datasource aggregation',
+      description: 'Metric used for threshold evaluation and headline readout',
+      defaultValue: 'last',
+      settings: {
+        options: [
+          { value: 'last', label: 'Latest' },
+          { value: 'mean', label: 'Mean' },
+          { value: 'max', label: 'Max' },
+        ],
+      },
+      showIf: (config) => config.showSummaryStats,
+    })
+    .addBooleanSwitch({
+      path: 'showTrend',
+      name: 'Show trend indicator',
+      description: 'Compare latest value against previous sample',
+      defaultValue: true,
       showIf: (config) => config.showSummaryStats,
     });
 });

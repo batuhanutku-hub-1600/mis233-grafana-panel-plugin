@@ -2,7 +2,7 @@ import React from 'react';
 import { FieldType, PanelProps } from '@grafana/data';
 import { css, cx } from '@emotion/css';
 import { useStyles2, useTheme2 } from '@grafana/ui';
-import { SimpleOptions } from '../types';
+import { AggregationMode, SimpleOptions } from '../types';
 
 interface Props extends PanelProps<SimpleOptions> {}
 
@@ -11,6 +11,7 @@ interface SummaryMetrics {
   avg: number;
   min: number;
   max: number;
+  trend: '↑' | '↓' | '→';
 }
 
 const getStyles = () => ({
@@ -82,12 +83,25 @@ const computeSummaryMetrics = (data: PanelProps<SimpleOptions>['data']): Summary
   }
 
   const latest = values[values.length - 1];
+  const prev = values.length > 1 ? values[values.length - 2] : latest;
+  const trend: SummaryMetrics['trend'] = latest > prev ? '↑' : latest < prev ? '↓' : '→';
   const min = Math.min(...values);
   const max = Math.max(...values);
   const sum = values.reduce((acc, v) => acc + v, 0);
   const avg = Number((sum / values.length).toFixed(2));
 
-  return { latest, avg, min, max };
+  return { latest, avg, min, max, trend };
+};
+
+const selectAggregatedValue = (summary: SummaryMetrics, mode: AggregationMode): number => {
+  switch (mode) {
+    case 'mean':
+      return summary.avg;
+    case 'max':
+      return summary.max;
+    default:
+      return summary.latest;
+  }
 };
 
 export const SimplePanel: React.FC<Props> = ({ options, data, width, height }) => {
@@ -95,7 +109,8 @@ export const SimplePanel: React.FC<Props> = ({ options, data, width, height }) =
   const theme = useTheme2();
   const counterSize = getCounterFontSize(options.seriesCountSize);
   const summary = options.showSummaryStats ? computeSummaryMetrics(data) : null;
-  const isAlert = summary !== null && summary.latest > options.threshold;
+  const activeValue = summary ? selectAggregatedValue(summary, options.aggregation) : null;
+  const isAlert = activeValue !== null && activeValue > options.threshold;
   const badgeColor = isAlert ? theme.colors.error.text : theme.colors.success.text;
   const badgeBg = isAlert ? theme.colors.error.transparent : theme.colors.success.transparent;
 
@@ -127,6 +142,10 @@ export const SimplePanel: React.FC<Props> = ({ options, data, width, height }) =
         <div className={styles.statsRow}>
           <span className={styles.badge} style={{ color: badgeColor, backgroundColor: badgeBg }}>
             {isAlert ? 'ALERT' : 'OK'}
+          </span>
+          <span>
+            Active ({options.aggregation}): {activeValue}
+            {options.showTrend ? ` ${summary.trend}` : ''}
           </span>
           <span>Latest: {summary.latest}</span>
           <span>Avg: {summary.avg}</span>
