@@ -2,8 +2,7 @@ import React from 'react';
 import { PanelProps } from '@grafana/data';
 import { css, cx } from '@emotion/css';
 import { useStyles2 } from '@grafana/ui';
-
-interface SimpleOptions {}
+import { SimpleOptions } from '../types';
 
 interface Props extends PanelProps<SimpleOptions> {}
 
@@ -22,14 +21,30 @@ const getStyles = () => ({
     font-weight: 600;
     margin-bottom: 8px;
   `,
+  customText: css`
+    font-size: 14px;
+    margin-bottom: 8px;
+    opacity: 0.9;
+  `,
   meta: css`
-    font-size: 13px;
     opacity: 0.85;
   `,
 });
 
-export const SimplePanel: React.FC<Props> = ({ data, width, height }) => {
+const getCounterFontSize = (size: SimpleOptions['seriesCountSize']) => {
+  switch (size) {
+    case 'lg':
+      return '20px';
+    case 'md':
+      return '16px';
+    default:
+      return '13px';
+  }
+};
+
+export const SimplePanel: React.FC<Props> = ({ options, data, width, height }) => {
   const styles = useStyles2(getStyles);
+  const counterSize = getCounterFontSize(options.seriesCountSize);
 
   return (
     <div
@@ -42,7 +57,19 @@ export const SimplePanel: React.FC<Props> = ({ data, width, height }) => {
       )}
     >
       <div className={styles.author}>Developed by Batuhan Utku Nalbant</div>
-      <div className={styles.meta}>Series count: {data.series.length}</div>
+      {options.text ? <div className={styles.customText}>{options.text}</div> : null}
+      {options.showSeriesCount ? (
+        <div
+          className={cx(
+            styles.meta,
+            css`
+              font-size: ${counterSize};
+            `
+          )}
+        >
+          Series count: {data.series.length}
+        </div>
+      ) : null}
     </div>
   );
 };
