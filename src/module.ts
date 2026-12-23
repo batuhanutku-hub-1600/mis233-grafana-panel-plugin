@@ -21,20 +21,24 @@ export const plugin = new PanelPlugin<SimpleOptions>(SimplePanel).setPanelOption
       name: 'Series counter size',
       settings: {
         options: [
-          {
-            value: 'sm',
-            label: 'Small',
-          },
-          {
-            value: 'md',
-            label: 'Medium',
-          },
-          {
-            value: 'lg',
-            label: 'Large',
-          },
+          { value: 'sm', label: 'Small' },
+          { value: 'md', label: 'Medium' },
+          { value: 'lg', label: 'Large' },
         ],
       },
       showIf: (config) => config.showSeriesCount,
+    })
+    .addBooleanSwitch({
+      path: 'showSummaryStats',
+      name: 'Show summary stats',
+      description: 'Display latest, average, min, and max values from numeric series',
+      defaultValue: true,
+    })
+    .addNumberInput({
+      path: 'threshold',
+      name: 'Alert threshold',
+      description: 'Highlight status when latest numeric value exceeds this threshold',
+      defaultValue: 80,
+      showIf: (config) => config.showSummaryStats,
     });
 });

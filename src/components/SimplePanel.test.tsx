@@ -1,7 +1,14 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { createTheme, LoadingState, PanelData } from '@grafana/data';
+import {
+  FieldConfigSource,
+  FieldType,
+  LoadingState,
+  PanelData,
+  PanelProps,
+  toDataFrame,
+} from '@grafana/data';
 import { SimplePanel } from './SimplePanel';
 import { SimpleOptions } from '../types';
 
@@ -15,25 +22,37 @@ const baseOptions: SimpleOptions = {
   text: 'MIS 233 Demo',
   showSeriesCount: false,
   seriesCountSize: 'sm',
+  showSummaryStats: true,
+  threshold: 80,
+};
+
+const renderPanel = (overrides: Partial<PanelProps<SimpleOptions>> = {}) => {
+  const props: PanelProps<SimpleOptions> = {
+    id: 1,
+    data: emptyData,
+    title: 'Batuhan Panel',
+    timeRange: {} as PanelProps<SimpleOptions>['timeRange'],
+    timeZone: 'browser',
+    options: baseOptions,
+    fieldConfig: { defaults: {}, overrides: [] } as FieldConfigSource,
+    transparent: false,
+    width: 400,
+    height: 200,
+    renderCounter: 0,
+    onOptionsChange: jest.fn(),
+    onFieldConfigChange: jest.fn(),
+    onChangeTimeRange: jest.fn(),
+    replaceVariables: (v) => v,
+    eventBus: {} as PanelProps<SimpleOptions>['eventBus'],
+    ...overrides,
+  };
+
+  return render(<SimplePanel {...props} />);
 };
 
 describe('SimplePanel', () => {
   it('renders author and custom text, and hides series counter when disabled', () => {
-    render(
-      <SimplePanel
-        options={baseOptions}
-        data={emptyData}
-        width={400}
-        height={200}
-        renderCounter={0}
-        id={1}
-        timeZone="browser"
-        theme={createTheme()}
-        onOptionsChange={jest.fn()}
-        onChangeTimeRange={jest.fn()}
-        eventBus={{} as never}
-      />
-    );
+    renderPanel();
 
     expect(screen.getByText('Developed by Batuhan Utku Nalbant')).toBeInTheDocument();
     expect(screen.getByText('MIS 233 Demo')).toBeInTheDocument();
@@ -41,22 +60,30 @@ describe('SimplePanel', () => {
   });
 
   it('renders series counter when enabled', () => {
-    render(
-      <SimplePanel
-        options={{ ...baseOptions, showSeriesCount: true, seriesCountSize: 'lg' }}
-        data={{ ...emptyData, series: [{} as never, {} as never] }}
-        width={400}
-        height={200}
-        renderCounter={0}
-        id={1}
-        timeZone="browser"
-        theme={createTheme()}
-        onOptionsChange={jest.fn()}
-        onChangeTimeRange={jest.fn()}
-        eventBus={{} as never}
-      />
-    );
+    renderPanel({
+      options: { ...baseOptions, showSeriesCount: true, seriesCountSize: 'lg' },
+      data: { ...emptyData, series: [toDataFrame({ fields: [] }), toDataFrame({ fields: [] })] },
+    });
 
     expect(screen.getByText('Series count: 2')).toBeInTheDocument();
+  });
+
+  it('computes summary stats and flags ALERT when latest exceeds threshold', () => {
+    const frame = toDataFrame({
+      fields: [{ name: 'value', type: FieldType.number, values: [20, 50, 95] }],
+    });
+
+    renderPanel({
+      options: { ...baseOptions, threshold: 80 },
+      data: { ...emptyData, series: [frame] },
+      width: 500,
+      height: 240,
+    });
+
+    expect(screen.getByText('ALERT')).toBeInTheDocument();
+    expect(screen.getByText('Latest: 95')).toBeInTheDocument();
+    expect(screen.getByText('Avg: 55')).toBeInTheDocument();
+    expect(screen.getByText('Min: 20')).toBeInTheDocument();
+    expect(screen.getByText('Max: 95')).toBeInTheDocument();
   });
 });

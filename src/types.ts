@@ -4,4 +4,6 @@ export interface SimpleOptions {
   text: string;
   showSeriesCount: boolean;
   seriesCountSize: SeriesSize;
+  showSummaryStats: boolean;
+  threshold: number;
 }
